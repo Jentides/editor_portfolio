@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Victor Jerald D. Balagan — Freelance Video Editor</title>
+
+  <!-- Google Fonts: Space Grotesk (Display), Inter (Body), JetBrains Mono (Specs & Timecodes) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#000000',
+            surface: '#0A0A0A',
+            card: '#111111',
+            hairline: '#262626',
+            chalk: '#FFFFFF',
+            ash: '#8E8E8E',
+          },
+          fontFamily: {
+            display: ['Space Grotesk', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #000000;
+      color: #ffffff;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Subtle cinema grain texture */
+    .film-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    /* Clean monochrome media frame */
+    .media-slot {
+      position: relative;
+      background: repeating-linear-gradient(
+        -45deg,
+        #070707,
+        #070707 12px,
+        #0d0d0d 12px,
+        #0d0d0d 24px
+      );
+      border: 1px dashed rgba(255, 255, 255, 0.35);
+      transition: border-color 0.3s ease, background 0.3s ease;
+      overflow: hidden;
+    }
+    .media-slot:hover {
+      border-color: #ffffff;
+    }
+
+    /* Solid, subtle border once a real thumbnail/photo is in the frame */
+    .thumb-slot {
+      border-style: solid;
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+
+    /* Viewfinder corner brackets */
+    .viewfinder::before,
+    .viewfinder::after {
+      content: '';
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .viewfinder::before {
+      top: 10px;
+      left: 10px;
+      border-top: 2px solid #ffffff;
+      border-left: 2px solid #ffffff;
+    }
+    .viewfinder::after {
+      bottom: 10px;
+      right: 10px;
+      border-bottom: 2px solid #ffffff;
+      border-right: 2px solid #ffffff;
+    }
+
+    /* Blinking REC indicator */
+    @keyframes recPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+    .rec-dot {
+      animation: recPulse 1.6s infinite ease-in-out;
+    }
+
+    /* Scroll reveal animation */
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.65s ease-out, transform 0.65s ease-out;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .reveal { opacity: 1; transform: none; transition: none; }
+      .rec-dot { animation: none; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-white selection:text-black">
+  <div class="film-grain" aria-hidden="true"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. STICKY EDITORIAL HEADER                                            -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 bg-black/90 backdrop-blur-md border-b border-hairline">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <a href="#top" class="flex items-center gap-3">
+        <span class="w-2.5 h-2.5 rounded-full bg-white rec-dot"></span>
+        <span class="font-display font-bold tracking-wider text-base sm:text-lg text-white">
+          VJB <span class="text-ash font-mono font-normal text-xs sm:text-sm">// EDIT</span>
+        </span>
+      </a>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center gap-8 font-mono text-xs uppercase tracking-widest text-ash">
+        <a href="#work" class="hover:text-white transition-colors">Featured Work (02)</a>
+        <a href="#capabilities" class="hover:text-white transition-colors">Capabilities</a>
+        <a href="#about" class="hover:text-white transition-colors">About &amp; Story</a>
+        <a href="#contact" class="hover:text-white transition-colors">Contact</a>
+      </nav>
+
+      <div class="flex items-center gap-3">
+        <a
+          href="#contact"
+          class="px-4 py-2 rounded-lg bg-white text-black font-mono text-xs font-bold uppercase tracking-wider hover:bg-neutral-200 transition-all"
+        >
+          Start a Project
+        </a>
+        <button
+          id="mobileMenuBtn"
+          aria-label="Toggle Menu"
+          class="md:hidden p-2 rounded-lg border border-hairline text-white hover:bg-white hover:text-black transition-colors"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="square" stroke-linejoin="miter" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Dropdown Menu -->
+    <div id="mobileMenu" class="hidden md:hidden bg-surface border-b border-hairline px-6 py-4 space-y-3 font-mono text-xs uppercase tracking-widest">
+      <a href="#work" class="block py-2 text-ash hover:text-white mobile-link">01. Featured Work (02)</a>
+      <a href="#capabilities" class="block py-2 text-ash hover:text-white mobile-link">02. Core Capabilities</a>
+      <a href="#about" class="block py-2 text-ash hover:text-white mobile-link">03. About &amp; Origin Story</a>
+      <a href="#contact" class="block py-2 text-white font-bold mobile-link">04. Start a Project →</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- =================================================================== -->
+    <!-- 2. HERO                                                             -->
+    <!-- =================================================================== -->
+    <section class="relative pt-14 pb-20 sm:pt-24 sm:pb-28 border-b border-hairline">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-8 mb-10 border-b border-hairline font-mono text-[11px] sm:text-xs text-ash uppercase tracking-widest">
+          <div class="flex items-center gap-3">
+            <span class="px-2.5 py-0.5 border border-white/30 text-white rounded">FREELANCE VIDEO EDITOR</span>
+            <span>MANILA, PHILIPPINES</span>
+          </div>
+          <div class="flex items-center gap-4">
+            <span>BSCPE — MAPÚA UNIVERSITY</span>
+            <span class="hidden sm:inline text-white">● AVAILABLE FOR PROJECTS</span>
+          </div>
+        </div>
+
+        <div class="max-w-5xl space-y-8">
+          <p class="font-mono text-xs sm:text-sm uppercase tracking-[0.25em] text-ash">
+            VICTOR JERALD D. BALAGAN
+          </p>
+
+          <h1 class="font-display font-bold text-4xl sm:text-6xl lg:text-7xl tracking-tight leading-[1.02] text-white">
+            Computer Engineering Precision <span class="text-ash">×</span> Creative Video Storytelling.
+          </h1>
+
+          <p class="text-base sm:text-xl text-neutral-300 max-w-3xl leading-relaxed">
+            I’m a 3rd-year Computer Engineering student at Mapúa University and freelance video editor. I bring structured technical workflows, clean audio mixing, and sharp visual pacing to every cut—turning raw footage into clear, engaging stories.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-2.5 pt-2 font-mono text-xs uppercase tracking-wider">
+            <span class="px-3.5 py-1.5 rounded-full border border-white/25 bg-surface text-white">Short-Form</span>
+            <span class="px-3.5 py-1.5 rounded-full border border-white/25 bg-surface text-white">Advertising</span>
+            <span class="px-3.5 py-1.5 rounded-full border border-white/25 bg-surface text-white">Narrative</span>
+            <span class="px-3.5 py-1.5 rounded-full border border-white/25 bg-surface text-white">Montages</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-4 pt-4">
+            <a
+              href="#work"
+              class="px-6 py-3.5 rounded-lg bg-white text-black font-mono text-xs font-bold uppercase tracking-wider hover:bg-neutral-200 transition-all"
+            >
+              View Featured Work ↓
+            </a>
+            <a
+              href="#contact"
+              class="px-6 py-3.5 rounded-lg border border-white/30 text-white font-mono text-xs uppercase tracking-wider hover:bg-white hover:text-black transition-all"
+            >
+              Start a Project →
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 3. FEATURED WORK                                                    -->
+    <!-- =================================================================== -->
+    <section id="work" class="py-20 sm:py-28 border-b border-hairline bg-surface">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14 reveal">
+          <div>
+            <p class="font-mono text-xs uppercase tracking-[0.25em] text-ash mb-2">
+              01 // SELECTED PRODUCTIONS
+            </p>
+            <h2 class="font-display font-bold text-3xl sm:text-5xl uppercase tracking-tight">
+              Featured Work
+            </h2>
+          </div>
+          <p class="font-mono text-xs text-ash uppercase tracking-widest">
+            SHOWING 02 CURATED EDITS // INFOMERCIAL &amp; PODCAST
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+          <!-- ============================ PROJECT 01 ============================ -->
+          <article class="reveal bg-card border border-hairline rounded-2xl p-6 sm:p-8 flex flex-col justify-between hover:border-white/50 transition-all">
+            <div>
+              <div class="flex items-center justify-between font-mono text-xs text-ash uppercase tracking-widest mb-4">
+                <span>PROJECT 01 // ADVERTISING</span>
+                <span class="px-2.5 py-0.5 rounded border border-white/25 text-white">INFOMERCIAL</span>
+              </div>
+
+              <!-- Thumbnail (auto-loaded from YouTube, or your custom image via PROJECTS_CONFIG.thumb) -->
+              <div
+                onclick="openProjectModal(0)"
+                onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProjectModal(0)}"
+                role="button"
+                tabindex="0"
+                aria-label="Play Product and Service Infomercial"
+                class="media-slot thumb-slot viewfinder rounded-xl aspect-video w-full cursor-pointer group mb-6"
+              >
+                <img
+                  data-thumb="0"
+                  alt="Product and Service Infomercial thumbnail"
+                  loading="lazy"
+                  class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/20"></div>
+                <div class="absolute inset-0 flex items-center justify-center z-10">
+                  <div class="w-16 h-16 rounded-full border border-white/60 bg-black/50 backdrop-blur flex items-center justify-center text-white group-hover:bg-white group-hover:text-black transition-all">
+                    <svg class="w-6 h-6 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+                  </div>
+                </div>
+              </div>
+
+              <h3 class="font-display font-bold text-2xl sm:text-3xl text-white mb-3">
+                Product &amp; Service Infomercial
+              </h3>
+              <p class="text-sm sm:text-base text-neutral-300 leading-relaxed mb-6">
+                An informational commercial edit designed to capture viewer attention early, communicate key product value clearly, and guide audiences toward a strong call-to-action without losing pacing momentum.
+              </p>
+
+              <div class="space-y-2.5 mb-6">
+                <span class="font-mono text-[11px] text-ash uppercase tracking-widest block">KEY EDITING EXECUTION:</span>
+                <div class="flex flex-wrap gap-2 font-mono text-xs">
+                  <span class="px-3 py-1 rounded bg-black border border-hairline text-white">Hook Pacing</span>
+                  <span class="px-3 py-1 rounded bg-black border border-hairline text-white">Clear Value Proposition</span>
+                  <span class="px-3 py-1 rounded bg-black border border-hairline text-white">Dynamic Text Callouts</span>
+                  <span class="px-3 py-1 rounded bg-black border border-hairline text-white">Smooth Transitions</span>
+                  <span class="px-3 py-1 rounded bg-black border border-hairline text-white">Clean Audio Mixing</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-5 border-t border-hairline flex items-center justify-between">
+              <span class="font-mono text-xs text-ash uppercase">FORMAT: 16:9 COMMERCIAL</span>
+              <button
+                onclick="openProjectModal(0)"
+                class="px-4 py-2 rounded-lg bg-white text-black font-mono text-xs font-bold uppercase tracking-wider hover:bg-neutral-200 transition-all"
+              >
+                Watch / Inspect →
+              </button>
+            </div>
+          </article>
+
+          <!-- ============================ PROJECT 02 ============================ -->
+          <article class="reveal bg-card border border-hairline rounded-2xl p-6 sm:p-8 flex flex-col justify-between hover:border-white/50 transition-all">
+            <div>
+              <div class="flex items-center justify-between font-mono text-xs text-ash uppercase tracking-widest mb-4">
+                <span>PROJECT 02 // NARRATIVE</span>
+                <span class="px-2.5 py-0.5 rounded border border-white/25 text-white">PODCAST</span>
+              </div>
+
+              <div
+                onclick="openProjectModal(1)"
+                onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProjectModal(1)}"
+                role="button"
+                tabindex="0"
+                aria-label="Play Podcast Episode Production"
+                class="media-slot thumb-slot viewfinder rounded-xl aspect-video w-full cursor-pointer group mb-6"
+              >
+                <img
+                  data-thumb="1"
+                  alt="Podcast Episode Production thumbnail"
+                  loading="lazy"
+                  class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/20"></div>
+                <div class="absolute inset-0 flex items-center justify-center z-10">
+                  <div class="w-16 h-16 rounded-full border border-white/60 bg-black/50 backdrop-blur flex items-center justify-center text-white group-hover:bg-white group-hover:text-black transition-all">
+                    <svg class="w-6 h-6 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+                  </div>
+                </div>
+              </div>
+
+              <h3 class="font-display font-bold text-2xl sm:text-3xl text-white mb-3">
+                Podcast Episode Production
+              </h3>
+              <p class="text-sm sm:text-base text-neutral-300 leading-relaxed mb-6">
+                Long-form conversational edit focused on crisp vocal intelligibility, natural conversational flow, and subtle visual framing adjustments that keep viewers engaged throughout extended discussions.
+              </p>
+
+              <div class="space-y-2.5 mb-6">
+                <span class="font-mono text-[11px] text-ash uppercase tracking-widest block">KEY EDITING EXECUTION:</span>
+                <div class="flex flex-wrap gap-2 font-mono text-xs">
+                  <span class="px-3 py-1 rounded bg-black border border-hairline text-white">A-Roll &amp; B-Roll Pacing</span>
+                  <span class="px-3 py-1 rounded bg-black border border-hairline text-white">Dialogue Leveling &amp; Cleanup</span>
+                  <span class="px-3 py-1 rounded bg-black border border-hairline text-white">Camera Pan / Zoom Framing</span>
+                  <span class="px-3 py-1 rounded bg-black border border-hairline text-white">Retention Cuts</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-5 border-t border-hairline flex items-center justify-between">
+              <span class="font-mono text-xs text-ash uppercase">FORMAT: 16:9 LONG-FORM</span>
+              <button
+                onclick="openProjectModal(1)"
+                class="px-4 py-2 rounded-lg bg-white text-black font-mono text-xs font-bold uppercase tracking-wider hover:bg-neutral-200 transition-all"
+              >
+                Watch / Inspect →
+              </button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 4. CORE CAPABILITIES                                                -->
+    <!-- =================================================================== -->
+    <section id="capabilities" class="py-20 sm:py-28 border-b border-hairline">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14 reveal">
+          <div>
+            <p class="font-mono text-xs uppercase tracking-[0.25em] text-ash mb-2">
+              02 // SPECIALTIES &amp; ENGINEERING WORKFLOW
+            </p>
+            <h2 class="font-display font-bold text-3xl sm:text-5xl uppercase tracking-tight">
+              Core Capabilities
+            </h2>
+          </div>
+          <p class="text-sm text-neutral-400 max-w-md">
+            Every project is backed by a Mapúa Computer Engineering mindset: structured timelines, fast technical troubleshooting, and clean audio/video pipelines.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div class="reveal bg-card border border-hairline rounded-xl p-6 flex flex-col justify-between hover:border-white transition-colors">
+            <div>
+              <span class="font-mono text-xs text-ash uppercase tracking-widest block mb-3">01 // VERTICAL</span>
+              <h3 class="font-display font-bold text-xl text-white mb-3">Short-Form Content</h3>
+              <p class="text-sm text-neutral-300 leading-relaxed mb-4">
+                High-retention Reels, TikToks, and Shorts engineered with strong 3-second hooks, dynamic text callouts, and tight pacing.
+              </p>
+            </div>
+            <div class="pt-4 border-t border-hairline font-mono text-[11px] text-ash">
+              ENGINEERING EDGE: Rapid proxy &amp; export pipelines for fast turnarounds.
+            </div>
+          </div>
+
+          <div class="reveal bg-card border border-hairline rounded-xl p-6 flex flex-col justify-between hover:border-white transition-colors">
+            <div>
+              <span class="font-mono text-xs text-ash uppercase tracking-widest block mb-3">02 // COMMERCIAL</span>
+              <h3 class="font-display font-bold text-xl text-white mb-3">Advertising &amp; Infomercials</h3>
+              <p class="text-sm text-neutral-300 leading-relaxed mb-4">
+                Conversion-focused promos and informational videos that communicate product benefits clearly and drive viewer action.
+              </p>
+            </div>
+            <div class="pt-4 border-t border-hairline font-mono text-[11px] text-ash">
+              ENGINEERING EDGE: Structured message hierarchy &amp; crisp motion graphics.
+            </div>
+          </div>
+
+          <div class="reveal bg-card border border-hairline rounded-xl p-6 flex flex-col justify-between hover:border-white transition-colors">
+            <div>
+              <span class="font-mono text-xs text-ash uppercase tracking-widest block mb-3">03 // LONG-FORM</span>
+              <h3 class="font-display font-bold text-xl text-white mb-3">Narrative &amp; Podcasts</h3>
+              <p class="text-sm text-neutral-300 leading-relaxed mb-4">
+                Story-driven episodes and multi-angle discussions refined with vocal EQ cleanup, smooth camera pans, and seamless J/L cuts.
+              </p>
+            </div>
+            <div class="pt-4 border-t border-hairline font-mono text-[11px] text-ash">
+              ENGINEERING EDGE: Clean audio leveling &amp; organized multi-track timelines.
+            </div>
+          </div>
+
+          <div class="reveal bg-card border border-hairline rounded-xl p-6 flex flex-col justify-between hover:border-white transition-colors">
+            <div>
+              <span class="font-mono text-xs text-ash uppercase tracking-widest block mb-3">04 // RHYTHM</span>
+              <h3 class="font-display font-bold text-xl text-white mb-3">Beat-Synced Montages</h3>
+              <p class="text-sm text-neutral-300 leading-relaxed mb-4">
+                Frame-accurate highlight cuts locked to music transients, directional camera movements, and balanced contrast grading.
+              </p>
+            </div>
+            <div class="pt-4 border-t border-hairline font-mono text-[11px] text-ash">
+              ENGINEERING EDGE: Frame-level timing precision &amp; codec troubleshooting.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 5. ABOUT & ORIGIN STORY                                             -->
+    <!-- =================================================================== -->
+    <section id="about" class="py-20 sm:py-28 border-b border-hairline bg-surface">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+          <!-- Portrait (keep jerald.png in the same folder as this HTML file) -->
+          <div class="lg:col-span-5 reveal">
+            <div class="flex items-center justify-between font-mono text-[11px] text-ash uppercase tracking-widest mb-2">
+              <span>VICTOR JERALD D. BALAGAN</span>
+              <span>4:5 PORTRAIT</span>
+            </div>
+
+            <div class="media-slot thumb-slot viewfinder rounded-2xl aspect-[4/5] w-full">
+              <img
+                src="jerald.png"
+                alt="Victor Jerald D. Balagan"
+                class="absolute inset-0 w-full h-full object-cover object-top"
+              />
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 space-y-10 reveal">
+            <div class="space-y-4">
+              <p class="font-mono text-xs uppercase tracking-[0.25em] text-ash">
+                03 // ABOUT ME
+              </p>
+              <h2 class="font-display font-bold text-3xl sm:text-5xl uppercase tracking-tight leading-tight">
+                Technical Discipline Meets Creative Editing.
+              </h2>
+              <p class="text-neutral-300 text-base leading-relaxed">
+                I’m <strong class="text-white">Victor Jerald D. Balagan</strong>, a 3rd-year Computer Engineering student at <strong class="text-white">Mapúa University</strong> and a freelance video editor based in Manila, Philippines. My engineering background trains me to approach every project systematically—keeping timelines organized, solving technical hurdles quickly, and delivering clean, reliable edits on schedule.
+              </p>
+            </div>
+
+            <div class="pt-8 border-t border-hairline space-y-6">
+              <p class="font-mono text-xs uppercase tracking-[0.25em] text-ash">
+                MY EDITING JOURNEY
+              </p>
+
+              <div class="space-y-5 border-l border-white/25 pl-6">
+                <div>
+                  <span class="font-mono text-[11px] text-ash uppercase tracking-widest">01 // PANDEMIC BEGINNINGS</span>
+                  <p class="text-sm sm:text-base text-neutral-300 leading-relaxed mt-1">
+                    I first started learning to edit during the pandemic, experimenting with <strong class="text-white">Camtasia</strong> and <strong class="text-white">Filmora</strong> out of pure curiosity. I quickly realized how much I enjoyed piecing clips together, pushing me to practice and learn more every week.
+                  </p>
+                </div>
+
+                <div>
+                  <span class="font-mono text-[11px] text-ash uppercase tracking-widest">02 // CAMPUS GROUP PROJECTS</span>
+                  <p class="text-sm sm:text-base text-neutral-300 leading-relaxed mt-1">
+                    Whenever school group projects came up, I consistently volunteered to be the editor—carrying that role all the way until in-person classes returned and sharpening my ability to deliver under tight deadlines.
+                  </p>
+                </div>
+
+                <div>
+                  <span class="font-mono text-[11px] text-ash uppercase tracking-widest">03 // REAL-WORLD PRODUCTIONS</span>
+                  <p class="text-sm sm:text-base text-neutral-300 leading-relaxed mt-1">
+                    From there, I began applying my skills to real-world projects—editing <strong class="text-white">infomercials, podcasts, and commercials</strong> while mastering smooth transitions, camera pan movements, and clean audio mixing.
+                  </p>
+                </div>
+
+                <div>
+                  <span class="font-mono text-[11px] text-ash uppercase tracking-widest">04 // BEHIND THE LENS TODAY</span>
+                  <p class="text-sm sm:text-base text-neutral-300 leading-relaxed mt-1">
+                    Today, I am also learning how to shoot with a <strong class="text-white">DSLR camera</strong> to express myself through digital photography—sharpening my eye for framing, lighting, and visual storytelling from the moment a shot is captured.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 6. CONTACT & INQUIRY FORM                                           -->
+    <!-- =================================================================== -->
+    <footer id="contact" class="py-20 sm:py-28 bg-black">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+          <div class="lg:col-span-5 space-y-6 reveal">
+            <p class="font-mono text-xs uppercase tracking-[0.25em] text-ash">
+              04 // CONTACT
+            </p>
+            <h2 class="font-display font-bold text-3xl sm:text-5xl uppercase tracking-tight leading-none">
+              Let’s Edit Your Next Video.
+            </h2>
+            <p class="text-neutral-300 text-sm sm:text-base leading-relaxed">
+              Looking for an editor for your infomercial, podcast, short-form content, or montage? Reach out directly or send a quick project brief.
+            </p>
+
+            <div class="space-y-4 pt-4 border-t border-hairline font-mono text-xs">
+              <div>
+                <span class="text-ash block uppercase mb-1">EMAIL</span>
+                <div class="flex flex-wrap items-center gap-3">
+                  <a href="mailto:victorjerald27@gmail.com" class="text-white text-sm hover:underline">
+                    victorjerald27@gmail.com
+                  </a>
+                  <button
+                    type="button"
+                    onclick="copyEmail()"
+                    class="px-2.5 py-1 rounded border border-hairline text-[11px] text-ash hover:text-white hover:border-white transition-colors"
+                  >
+                    Copy
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <span class="text-ash block uppercase mb-1">PHONE / VIBER / WHATSAPP</span>
+                <a href="tel:+639166390093" class="text-white text-sm hover:underline">
+                  +63 916 639 0093
+                </a>
+              </div>
+
+              <div>
+                <span class="text-ash block uppercase mb-1">LOCATION</span>
+                <span class="text-white text-sm">Manila, Philippines (Available Worldwide)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 reveal bg-card border border-hairline rounded-2xl p-6 sm:p-10">
+            <div class="flex items-center justify-between pb-4 mb-6 border-b border-hairline">
+              <span class="font-mono text-xs uppercase tracking-widest text-white font-bold">QUICK PROJECT INQUIRY</span>
+              <span class="font-mono text-[11px] text-ash">COPIES BRIEF &amp; OPENS EMAIL</span>
+            </div>
+
+            <form id="inquiryForm" onsubmit="handleInquirySubmit(event)" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="clientName" class="block font-mono text-xs text-ash uppercase mb-1.5">Your Name / Brand</label>
+                  <input
+                    type="text"
+                    id="clientName"
+                    required
+                    placeholder="e.g., Juan Dela Cruz"
+                    class="w-full px-4 py-3 rounded-lg bg-black border border-hairline text-white text-sm focus:outline-none focus:border-white"
+                  />
+                </div>
+
+                <div>
+                  <label for="projectType" class="block font-mono text-xs text-ash uppercase mb-1.5">Video Format</label>
+                  <select
+                    id="projectType"
+                    class="w-full px-4 py-3 rounded-lg bg-black border border-hairline text-white text-sm focus:outline-none focus:border-white"
+                  >
+                    <option value="Commercial / Infomercial">Commercial / Infomercial</option>
+                    <option value="Podcast Episode Edit">Podcast Episode Edit</option>
+                    <option value="Short-Form (Reels / TikTok / Shorts)">Short-Form (Reels / TikTok / Shorts)</option>
+                    <option value="Beat-Synced Montage">Beat-Synced Montage</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label for="projectDetails" class="block font-mono text-xs text-ash uppercase mb-1.5">Project Details &amp; Target Deadline</label>
+                <textarea
+                  id="projectDetails"
+                  rows="4"
+                  required
+                  placeholder="Share a quick overview of your raw footage, desired video length, and target turnaround..."
+                  class="w-full px-4 py-3 rounded-lg bg-black border border-hairline text-white text-sm focus:outline-none focus:border-white"
+                ></textarea>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3 pt-2">
+                <button
+                  type="submit"
+                  class="px-6 py-3.5 rounded-lg bg-white text-black font-mono text-xs font-bold uppercase tracking-wider hover:bg-neutral-200 transition-all"
+                >
+                  Send Inquiry via Email →
+                </button>
+                <button
+                  type="button"
+                  onclick="copyFormattedBrief()"
+                  class="px-5 py-3.5 rounded-lg border border-hairline text-white font-mono text-xs uppercase tracking-wider hover:border-white transition-all"
+                >
+                  Copy Brief to Clipboard
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="mt-16 pt-8 border-t border-hairline flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-[11px] text-ash uppercase tracking-widest">
+          <span>© 2026 VICTOR JERALD D. BALAGAN. ALL RIGHTS RESERVED.</span>
+          <span>MAPÚA UNIVERSITY // COMPUTER ENGINEERING</span>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- VIDEO PREVIEW MODAL                                                   -->
+  <!-- ===================================================================== -->
+  <div
+    id="projectModal"
+    class="fixed inset-0 z-50 hidden bg-black/90 backdrop-blur-md flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="bg-card border border-white/30 rounded-2xl max-w-4xl w-full p-6 sm:p-8 relative max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-4 mb-6 border-b border-hairline">
+        <span id="modalMeta" class="font-mono text-xs text-ash uppercase tracking-widest">PROJECT // FORMAT</span>
+        <button
+          type="button"
+          onclick="closeProjectModal()"
+          class="px-3 py-1.5 rounded border border-hairline font-mono text-xs text-white hover:bg-white hover:text-black transition-colors"
+        >
+          ESC / CLOSE ✕
+        </button>
+      </div>
+
+      <div id="modalPlayerContainer" class="media-slot viewfinder rounded-xl aspect-video w-full mb-6">
+        <!-- Populated by openProjectModal() -->
+      </div>
+
+      <h3 id="modalTitle" class="font-display font-bold text-2xl sm:text-3xl text-white mb-2">
+        Project Title
+      </h3>
+      <p id="modalDescription" class="text-neutral-300 text-sm sm:text-base leading-relaxed mb-6">
+        Project summary.
+      </p>
+
+      <div class="p-4 rounded-xl bg-black border border-hairline font-mono text-xs">
+        <span class="text-ash block uppercase mb-1">SKILLS &amp; EXECUTION HIGHLIGHTS</span>
+        <span id="modalSkills" class="text-white">Hook Pacing, Audio Mixing</span>
+      </div>
+
+      <!-- Fallback so the video is never a dead end -->
+      <a
+        id="modalYoutubeLink"
+        href="#"
+        target="_blank"
+        rel="noopener"
+        class="inline-block mt-4 px-4 py-2 rounded-lg border border-hairline text-white font-mono text-xs uppercase tracking-wider hover:border-white transition-all"
+      >
+        Open on YouTube ↗
+      </a>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    class="fixed bottom-6 right-6 z-50 hidden px-5 py-3 rounded-lg bg-white text-black font-mono text-xs font-bold uppercase tracking-wider shadow-2xl"
+  >
+    Copied to clipboard!
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT                                                            -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * =======================================================================
+     * VIDEO CONFIGURATION
+     * =======================================================================
+     * - YouTube: set embedType: 'youtube' and paste ONLY the video ID
+     *   (the part after "v=" in https://www.youtube.com/watch?v=VIDEO_ID)
+     * - Local MP4: set embedType: 'mp4' and src: 'assets/your-video.mp4'
+     * - thumb: optional custom thumbnail image, e.g. 'assets/infomercial-thumb.jpg'
+     *   (leave '' to use YouTube's automatic thumbnail)
+     *
+     * NOTE: If a YouTube video shows "Video unavailable", open YouTube Studio ->
+     * Content -> the video -> Show more -> turn ON "Allow embedding", and make
+     * sure visibility is Public or Unlisted.
+     */
+    const PROJECTS_CONFIG = [
+      {
+        meta: 'PROJECT 01 // ADVERTISING & INFOMERCIAL',
+        title: 'Product & Service Infomercial',
+        description:
+          'Informational commercial edit crafted to capture attention in the opening seconds, highlight core product benefits through clean text callouts, and maintain smooth visual transitions with balanced voiceover and music mixing.',
+        skills: 'Hook Pacing • Clear Value Proposition • Dynamic Text Callouts • Smooth Transitions • Clean Audio Mixing',
+        embedType: 'youtube',
+        youtubeId: 'sGathMm_VMw',
+        src: '',
+        thumb: '',
+      },
+      {
+        meta: 'PROJECT 02 // NARRATIVE & LONG-FORM',
+        title: 'Podcast Episode Production',
+        description:
+          'Long-form conversational podcast edit emphasizing crystal-clear dialogue leveling, background noise cleanup, engaging A-roll/B-roll pacing, and subtle camera pan/zoom reframing to sustain audience retention.',
+        skills: 'A-Roll & B-Roll Pacing • Dialogue Leveling & Noise Cleanup • Camera Pan/Zoom Framing • Retention Cuts',
+        embedType: 'youtube',
+        youtubeId: 'b0W9bZXPJSc',
+        src: '',
+        thumb: '',
+      },
+    ];
+
+    // Mobile Menu Toggle
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const mobileMenu = document.getElementById('mobileMenu');
+    mobileMenuBtn.addEventListener('click', () => {
+      mobileMenu.classList.toggle('hidden');
+    });
+    document.querySelectorAll('.mobile-link').forEach((link) => {
+      link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+    });
+
+    // Thumbnails: custom image if set, otherwise YouTube's automatic thumbnail
+    const ytThumb = (id, quality = 'maxresdefault') =>
+      `https://img.youtube.com/vi/${id}/${quality}.jpg`;
+
+    document.querySelectorAll('[data-thumb]').forEach((img) => {
+      const p = PROJECTS_CONFIG[img.dataset.thumb];
+      if (p.thumb) {
+        img.src = p.thumb;
+        return;
+      }
+      img.src = ytThumb(p.youtubeId);
+      // maxresdefault doesn't exist for every video, so fall back to a smaller size
+      img.onerror = () => {
+        img.onerror = null;
+        img.src = ytThumb(p.youtubeId, 'hqdefault');
+      };
+    });
+
+    // Video Preview Modal
+    const projectModal = document.getElementById('projectModal');
+    const modalPlayerContainer = document.getElementById('modalPlayerContainer');
+
+    function openProjectModal(index) {
+      const p = PROJECTS_CONFIG[index];
+      document.getElementById('modalMeta').textContent = p.meta;
+      document.getElementById('modalTitle').textContent = p.title;
+      document.getElementById('modalDescription').textContent = p.description;
+      document.getElementById('modalSkills').textContent = p.skills;
+
+      const link = document.getElementById('modalYoutubeLink');
+
+      if (p.embedType === 'mp4') {
+        link.classList.add('hidden');
+        modalPlayerContainer.innerHTML = `
+          <video src="${p.src}" controls autoplay playsinline
+                 class="absolute inset-0 w-full h-full object-contain bg-black"></video>`;
+      } else {
+        link.classList.remove('hidden');
+        link.href = `https://www.youtube.com/watch?v=${p.youtubeId}`;
+        modalPlayerContainer.innerHTML = `
+          <iframe
+            src="https://www.youtube-nocookie.com/embed/${p.youtubeId}?autoplay=1&rel=0&playsinline=1"
+            title="${p.title}"
+            class="absolute inset-0 w-full h-full border-0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen></iframe>`;
+      }
+
+      projectModal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden'; // stop page scrolling behind the modal
+    }
+
+    function closeProjectModal() {
+      projectModal.classList.add('hidden');
+      modalPlayerContainer.innerHTML = ''; // stops playback
+      document.body.style.overflow = '';
+    }
+
+    // Inquiry Form Handlers
+    function buildBriefText() {
+      const name = document.getElementById('clientName').value.trim() || 'Prospective Client';
+      const type = document.getElementById('projectType').value;
+      const details =
+        document.getElementById('projectDetails').value.trim() ||
+        'Interested in discussing a video editing project.';
+      return `Hi Victor,\n\nMy name is ${name}.\nVideo Format: ${type}\n\nProject Details:\n${details}\n\nLooking forward to connecting!`;
+    }
+
+    function copyFormattedBrief() {
+      copyTextFallback(buildBriefText());
+      showToast('Project brief copied to clipboard!');
+    }
+
+    function handleInquirySubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById('clientName').value.trim();
+      const type = document.getElementById('projectType').value;
+      const bodyText = buildBriefText();
+
+      copyTextFallback(bodyText);
+      showToast('Brief copied! Opening your email app...');
+
+      const mailto = `mailto:victorjerald27@gmail.com?subject=${encodeURIComponent(
+        `Video Editing Inquiry: ${type} — ${name}`
+      )}&body=${encodeURIComponent(bodyText)}`;
+
+      setTimeout(() => {
+        window.location.href = mailto;
+      }, 500);
+    }
+
+    // Clipboard helpers (modern API first, legacy fallback)
+    function copyTextFallback(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).catch(() => legacyCopy(text));
+      } else {
+        legacyCopy(text);
+      }
+    }
+
+    function legacyCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+      } catch (err) {
+        console.error('Clipboard copy failed:', err);
+      }
+      document.body.removeChild(ta);
+    }
+
+    function copyEmail() {
+      copyTextFallback('victorjerald27@gmail.com');
+      showToast('Email copied: victorjerald27@gmail.com');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    // Close modal on Escape or backdrop click
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !projectModal.classList.contains('hidden')) {
+        closeProjectModal();
+      }
+    });
+
+    projectModal.addEventListener('click', (e) => {
+      if (e.target === projectModal) closeProjectModal();
+    });
+
+    // Scroll Reveal Animation
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) entry.target.classList.add('visible');
+        });
+      },
+      { threshold: 0.1 }
+    );
+    document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+  </script>
+</body>
+</html>
